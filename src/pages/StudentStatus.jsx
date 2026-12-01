@@ -1,4 +1,4 @@
-import { Layout, Table, Button } from "antd";
+import { Layout, Table, Button, Tag } from "antd";
 import Sidebar from "../components/Sidebar";
 import { useMemo, useState, useEffect } from "react";
 import {
@@ -28,6 +28,9 @@ import {
 } from "@ant-design/icons";
 
 const { Header, Content } = Layout;
+
+// แผนที่รหัสสาขาที่เป็นภาคพิเศษ (สำหรับแสดงป้ายกำกับเสริมให้ดูง่ายขึ้น)
+const SPECIAL_PROGRAM_CODES = ["S06", "S10", "S20"];
 
 function StudentStatus() {
   const [selectedYear, setSelectedYear] = useState("");
@@ -60,7 +63,7 @@ function StudentStatus() {
     };
   }, []);
 
-  // ล็อกตำแหน่งดัชนีคอลัมน์ตามโครงสร้างไฟล์จริง
+  // ดึงข้อมูลตามโครงสร้างคอลัมน์จริงในไฟล์ (แยกตามรหัสสาขา S01, S05, S06, S09, S10 ฯลฯ)
   const parsedData = useMemo(() => {
     let rawList = dashboardData?.["ข้อมูลสถานภาพนิสิต"] || [];
     
@@ -83,11 +86,24 @@ function StudentStatus() {
 
       const degree = rowValues[0] ? String(rowValues[0]).trim() : "";
       const major = rowValues[1] ? String(rowValues[1]).trim() : "";
+      const majorCode = rowValues[2] ? String(rowValues[2]).trim() : ""; // รหัสสาขา เช่น S05, S06, S09, S10
       const year = rowValues[3] ? String(rowValues[3]).trim() : "";
 
-      if (!major || major === "สาขา" || major.includes("คณะ") || !year || year.includes("ปีการศึกษา")) {
+      if (
+        !major ||
+        major === "สาขา" ||
+        major.includes("คณะ") ||
+        !year ||
+        year.includes("ปีการศึกษา")
+      ) {
         return; 
       }
+
+      // ระบุชื่อสาขาพร้อมรหัสสาขาจากไฟล์จริง เพื่อไม่ให้รหัสต่างกัน (ภาคปกติ/ภาคพิเศษ) ถูกบวกรวมกัน
+      const isSpecial = SPECIAL_PROGRAM_CODES.includes(majorCode.toUpperCase());
+      const sectorLabel = majorCode
+        ? `${major} (${majorCode}${isSpecial ? " - ภาคพิเศษ" : ""})`
+        : major;
 
       const dropCount1 = Number(rowValues[5]) || 0;
       const dropCount2 = Number(rowValues[10]) || 0;
@@ -97,13 +113,37 @@ function StudentStatus() {
       const totalExpel = Number(rowValues[7]) || 0;
 
       if (totalDrop > 0) {
-        dropouts.push({ ปีการศึกษา: year, ชื่อสาขา: major, หลักสูตร: degree, จำนวน: totalDrop, หมายเหตุ: "ลาออกตามความประสงค์" });
+        dropouts.push({ 
+          ปีการศึกษา: year, 
+          รหัสสาขา: majorCode,
+          ชื่อสาขา: major, 
+          ชื่อสาขาและรหัส: sectorLabel,
+          หลักสูตร: degree, 
+          จำนวน: totalDrop, 
+          หมายเหตุ: "ลาออกตามความประสงค์" 
+        });
       }
       if (totalDismiss > 0) {
-        dismissals.push({ ปีการศึกษา: year, ชื่อสาขา: major, หลักสูตร: degree, จำนวน: totalDismiss, หมายเหตุ: "พ้นสภาพเนื่องจากผลการเรียน/เวลาเรียน" });
+        dismissals.push({ 
+          ปีการศึกษา: year, 
+          รหัสสาขา: majorCode,
+          ชื่อสาขา: major, 
+          ชื่อสาขาและรหัส: sectorLabel,
+          หลักสูตร: degree, 
+          จำนวน: totalDismiss, 
+          หมายเหตุ: "พ้นสภาพเนื่องจากผลการเรียน/เวลาเรียน" 
+        });
       }
       if (totalExpel > 0) {
-        expels.push({ ปีการศึกษา: year, ชื่อสาขา: major, หลักสูตร: degree, จำนวน: totalExpel, หมายเหตุ: "ถูกคัดชื่อออกจากระบบคณะ" });
+        expels.push({ 
+          ปีการศึกษา: year, 
+          รหัสสาขา: majorCode,
+          ชื่อสาขา: major, 
+          ชื่อสาขาและรหัส: sectorLabel,
+          หลักสูตร: degree, 
+          จำนวน: totalExpel, 
+          หมายเหตุ: "ถูกคัดชื่อออกจากระบบคณะ" 
+        });
       }
     });
 
@@ -120,14 +160,14 @@ function StudentStatus() {
     return [...new Set(allYears)].filter(Boolean).sort();
   }, [parsedData]);
 
-  // ฟิลเตอร์คัดเลือก สาขาวิชา
+  // ฟิลเตอร์คัดเลือก สาขาวิชา (แยกตามรหัสสาขาจริงจากไฟล์)
   const majors = useMemo(() => {
     const allMajors = [
-      ...parsedData.dropouts.map(item => item["ชื่อสาขา"]),
-      ...parsedData.dismissals.map(item => item["ชื่อสาขา"]),
-      ...parsedData.expels.map(item => item["ชื่อสาขา"])
+      ...parsedData.dropouts.map(item => item["ชื่อสาขาและรหัส"]),
+      ...parsedData.dismissals.map(item => item["ชื่อสาขาและรหัส"]),
+      ...parsedData.expels.map(item => item["ชื่อสาขาและรหัส"])
     ];
-    return [...new Set(allMajors)].filter(Boolean).sort();
+    return [...new Set(allMajors)].filter(Boolean).sort((a, b) => a.localeCompare(b, "th"));
   }, [parsedData]);
 
   const handleApplyFilters = () => {
@@ -146,7 +186,7 @@ function StudentStatus() {
   const filterHelper = (data) => {
     return data.filter((item) => {
       const yearMatch = !appliedFilters.year || String(item["ปีการศึกษา"]) === String(appliedFilters.year);
-      const majorMatch = !appliedFilters.major || item["ชื่อสาขา"] === appliedFilters.major;
+      const majorMatch = !appliedFilters.major || item["ชื่อสาขาและรหัส"] === appliedFilters.major;
       return yearMatch && majorMatch;
     });
   };
@@ -179,24 +219,25 @@ function StudentStatus() {
     ].filter(item => item.value > 0);
   }, [totalDropout, totalDismissed, totalExpelled]);
 
+  // จัดกลุ่มข้อมูลกราฟแยกตามรหัสสาขาจริงจากไฟล์ (S05 กับ S06 แยกแท่งกัน)
   const chartData = useMemo(() => {
     const map = {};
     filteredDropout.forEach(item => {
-      const m = item["ชื่อสาขา"] || "-";
-      if (!map[m]) map[m] = { name: m, ลาออก: 0, พ้นสภาพ: 0, ถูกคัดชื่อ: 0 };
+      const m = item["ชื่อสาขาและรหัส"] || "-";
+      if (!map[m]) map[m] = { name: m, code: item["รหัสสาขา"], ลาออก: 0, พ้นสภาพ: 0, ถูกคัดชื่อ: 0 };
       map[m].ลาออก += item["จำนวน"];
     });
     filteredDismissed.forEach(item => {
-      const m = item["ชื่อสาขา"] || "-";
-      if (!map[m]) map[m] = { name: m, ลาออก: 0, พ้นสภาพ: 0, ถูกคัดชื่อ: 0 };
+      const m = item["ชื่อสาขาและรหัส"] || "-";
+      if (!map[m]) map[m] = { name: m, code: item["รหัสสาขา"], ลาออก: 0, พ้นสภาพ: 0, ถูกคัดชื่อ: 0 };
       map[m].พ้นสภาพ += item["จำนวน"];
     });
     filteredExpelled.forEach(item => {
-      const m = item["ชื่อสาขา"] || "-";
-      if (!map[m]) map[m] = { name: m, ลาออก: 0, พ้นสภาพ: 0, ถูกคัดชื่อ: 0 };
+      const m = item["ชื่อสาขาและรหัส"] || "-";
+      if (!map[m]) map[m] = { name: m, code: item["รหัสสาขา"], ลาออก: 0, พ้นสภาพ: 0, ถูกคัดชื่อ: 0 };
       map[m].ถูกคัดชื่อ += item["จำนวน"];
     });
-    return Object.values(map);
+    return Object.values(map).sort((a, b) => (a.code || a.name).localeCompare(b.code || b.name, "th"));
   }, [filteredDropout, filteredDismissed, filteredExpelled]);
 
   const maxChartValue = useMemo(() => {
@@ -211,18 +252,23 @@ function StudentStatus() {
     return Math.ceil(absoluteMax * 1.15);
   }, [chartData]);
 
-  const chartTitleYear = useMemo(() => {
-    if (appliedFilters.year) {
-      return `ปีการศึกษา ${appliedFilters.year}`;
-    }
-    if (years.length > 0) {
-      return `ปีการศึกษา ${years[0]} - ${years[years.length - 1]}`;
-    }
-    return "ทุกปีการศึกษา";
-  }, [appliedFilters.year, years]);
-
   const columns = [
-    { title: "ปีการศึกษาที่รับเข้า", dataIndex: "ปีการศึกษา", key: "year", width: 160, align: "center" },
+    { title: "ปีการศึกษาที่รับเข้า", dataIndex: "ปีการศึกษา", key: "year", width: 150, align: "center" },
+    { 
+      title: "รหัสสาขา", 
+      dataIndex: "รหัสสาขา", 
+      key: "code", 
+      width: 110, 
+      align: "center",
+      render: (code) => {
+        const isSpecial = SPECIAL_PROGRAM_CODES.includes(String(code).toUpperCase());
+        return (
+          <Tag color={isSpecial ? "purple" : "blue"} style={{ fontWeight: 600 }}>
+            {code || "-"}
+          </Tag>
+        );
+      }
+    },
     { title: "สาขาวิชา", dataIndex: "ชื่อสาขา", key: "major" },
     { title: "หลักสูตร", dataIndex: "หลักสูตร", key: "degree" },
     { title: "สถานะ/รายละเอียด", dataIndex: "หมายเหตุ", key: "note" },
@@ -244,7 +290,7 @@ function StudentStatus() {
         <Header style={{ background: "white", padding: "16px 24px", height: "auto", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <h2 style={{ margin: 0, fontSize: "20px", fontWeight: "700", color: "#0f172a", lineHeight: "1.2" }}>
-              ข้อมูลสถานะนิสิต
+              ข้อมูลนิสิตที่มีสถานะพ้นสภาพ
             </h2>
             <div style={{ color: "#64748b", fontSize: "13px", lineHeight: "1.4", margin: 0 }}>
               ระบบวิเคราะห์ข้อมูลสถานะนิสิต (จำแนกกลุ่ม ลาออก / พ้นสภาพ / ถูกคัดชื่อ)
@@ -266,7 +312,7 @@ function StudentStatus() {
               </div>
 
               <div>
-                <div style={{ marginBottom: 6, fontWeight: 600, color: "#334155", fontSize: 13 }}><FilterOutlined /> สาขาวิชา</div>
+                <div style={{ marginBottom: 6, fontWeight: 600, color: "#334155", fontSize: 13 }}><FilterOutlined /> สาขาวิชา (แยกตามรหัสสาขา)</div>
                 <select value={selectedMajor} onChange={(e) => setSelectedMajor(e.target.value)} style={{ width: "100%", padding: "10px", borderRadius: 8, border: "1px solid #cbd5e1", outline: "none", color: "#0f172a" }}>
                   <option value="">ทั้งหมด</option>
                   {majors.map((major) => <option key={major} value={major}>{major}</option>)}
@@ -446,7 +492,7 @@ function StudentStatus() {
                 <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
                   เปรียบเทียบจำนวนนิสิตออกแยกตามสาขาวิชา
                 </h3>
-                <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>จำแนกตามสัดส่วน ลาออก พ้นสภาพ และถูกคัดชื่อออก</div>
+                <div style={{ color: "#64748b", fontSize: 12, marginTop: 2 }}>จำแนกตามรหัสสาขา (ภาคปกติ / ภาคพิเศษ) และสัดส่วน ลาออก พ้นสภาพ ถูกคัดชื่อออก</div>
               </div>
             </div>
             
@@ -476,7 +522,7 @@ function StudentStatus() {
                     tickLine={false}
                     axisLine={false}
                     style={{ fontSize: 12, fontWeight: 500, fill: "#334155" }}
-                    width={180}
+                    width={260}
                   />
                   
                   <Tooltip 
