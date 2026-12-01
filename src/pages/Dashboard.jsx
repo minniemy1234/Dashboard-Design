@@ -2,7 +2,6 @@ import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { Layout, Button, Empty, Card, Row, Col, Select, Tag, Space, Tooltip as AntTooltip } from "antd"; 
 import Sidebar from "../components/Sidebar";
 import kuLogo from "../assets/ku-logo.png";
-import whaleMascot from "../assets/whale-mascot.png";
 import {
   BarChart,
   Bar,
@@ -530,30 +529,35 @@ function Dashboard() {
             overflow: "hidden"
           }}
         >
-          {/* ฝั่งซ้าย: มาสคอตน้องวาฬ + ข้อความหัวข้อใหญ่ */}
+          {/* ฝั่งซ้าย: กล่องไอคอนเดิม + ข้อความหัวข้อใหญ่ */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "20px",
+              gap: "24px",
               padding: "28px 24px 28px 40px",
               position: "relative",
               zIndex: 2,
               flex: "1 1 540px"
             }}
           >
-            <img
-              src={whaleMascot}
-              alt="มาสคอตคณะวิทยาศาสตร์ ศรีราชา"
+            {/* กล่องไอคอนเดิมตอนแรกสุด */}
+            <div
               style={{
-                height: "118px",
-                width: "auto",
-                objectFit: "contain",
-                display: "block",
-                flexShrink: 0,
-                filter: "drop-shadow(0 0 8px rgba(255, 255, 255, 0.75)) drop-shadow(0 4px 12px rgba(15, 23, 42, 0.4))"
+                width: "68px",
+                height: "68px",
+                borderRadius: "18px",
+                background: "linear-gradient(135deg, #38bdf8 0%, #0284c7 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxShadow: "0 0 24px rgba(56, 189, 248, 0.45)",
+                border: "1.5px solid rgba(255, 255, 255, 0.35)",
+                flexShrink: 0
               }}
-            />
+            >
+              <DashboardOutlined style={{ fontSize: "34px", color: "#ffffff" }} />
+            </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               <h1
@@ -617,7 +621,7 @@ function Dashboard() {
               minHeight: "172px"
             }}
           >
-            {/* 1. แถบสีเขียว-ทอง ประจำ มก. คาดเฉียงทับแนวรอยต่อ (ยื่นออกมาทางซ้าย 14px) */}
+            {/* 1. แถบสีเขียว-ทอง ประจำ มก. คาดเฉียงทับแนวรอยต่อ */}
             <div
               style={{
                 position: "absolute",
@@ -631,7 +635,7 @@ function Dashboard() {
               }}
             />
 
-            {/* 2. พื้นหลังสีขาวตัดเฉียงเต็มความสูง Header (ซ้อนทับบนแถบเขียว-ทอง ให้เหลือขอบสีเฉียงด้านซ้าย) */}
+            {/* 2. พื้นหลังสีขาวตัดเฉียงเต็มความสูง Header */}
             <div
               style={{
                 position: "relative",
@@ -639,7 +643,6 @@ function Dashboard() {
                 width: "100%",
                 background: "linear-gradient(180deg, #ffffff 0%, #f8fafc 100%)",
                 clipPath: "polygon(78px 0, 100% 0, 100% 100%, 0 100%)",
-                // paddingLeft: 105px เพื่อให้โลโก้หลบแนวเฉียงด้านซ้าย ไม่โดนตัดหรือบังตัวอักษรแม้แต่นิดเดียว
                 padding: "20px 32px 20px 105px",
                 display: "flex",
                 alignItems: "center",
@@ -659,7 +662,7 @@ function Dashboard() {
                 }}
               />
 
-              {/* ปุ่มรีเฟรชข้อมูล (ปรับสีให้กลมกลืนกับโซนสีขาว-เขียว มก.) */}
+              {/* ปุ่มรีเฟรชข้อมูล */}
               <AntTooltip title="รีเฟรชข้อมูล">
                 <Button
                   shape="circle"
